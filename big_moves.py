@@ -16,6 +16,10 @@ Definitions (all times UTC, measured timestamp rule from engine.py):
     was in the move's direction at the end of that hour (close of its last minute) from the
     extreme the swing started at. reversed_in_hour = YES when that is below the tier's threshold
     (15/20/30), i.e. part of the move was given back inside the hour.
+  * Counter-move: inside each event (from its start to its end) the biggest move AGAINST its
+    direction, e.g. a 50-pip rise that had a 20-pip dip on the way: max_counter_pips = 20, with
+    when the dip started/ended, its size as % of the total move, and how many separate dips of
+    5+ pips there were.
   * Window tags: scheduled release/session times that the event start falls near.
 
 Usage: python3 big_moves.py <CSV_DIR> <FROM YYYY-MM-DD> <TO YYYY-MM-DD> <OUT_CSV>
@@ -79,6 +83,33 @@ def range_extremes(h, l, start, end):
         rmax[sel] = np.maximum(mx[kk][i], mx[kk][j])
         rmin[sel] = np.minimum(mn[kk][i], mn[kk][j])
     return rmax, rmin
+
+
+def counter_move(direction, ts, h, l, i0, i1, pullback_pips=5.0):
+    """Largest move AGAINST the event's direction between its start minute i0 and end minute i1.
+    UP move: biggest drop from a running high to a LATER low (the start bar contributes only its
+    low, the start price, because inside that minute the order of its high and low is unknown).
+    DOWN move: biggest rally from a running low to a later high.
+    Also counts separate counter-moves of >= pullback_pips (a new one starts only after price has
+    made a new extreme in the event's direction)."""
+    best, best_from, best_to = 0.0, i0, i0
+    ext, ext_i = (l[i0], i0) if direction == "UP" else (h[i0], i0)
+    count, in_pullback = 0, False
+    for j in range(i0 + 1, i1 + 1):
+        if direction == "UP":
+            depth = (ext - l[j]) / E.PIP
+        else:
+            depth = (h[j] - ext) / E.PIP
+        if depth > best:
+            best, best_from, best_to = depth, ext_i, j
+        if depth >= pullback_pips and not in_pullback:
+            count += 1; in_pullback = True
+        # update the running extreme with this minute (after measuring the counter-move into it)
+        if direction == "UP" and h[j] > ext:
+            ext, ext_i, in_pullback = h[j], j, False
+        elif direction == "DOWN" and l[j] < ext:
+            ext, ext_i, in_pullback = l[j], j, False
+    return best, best_from, best_to, count
 
 
 def window_tags(t):
@@ -166,6 +197,7 @@ def find_events(d, t0, t1):
             start_px = l[tp] if direction == "UP" else h[tp]
             k1 = np.searchsorted(ts, ts[tp] + WIN * 60, side="left") - 1
             net1h = sgn * (c[k1] - start_px) / E.PIP
+            cm, cm_from, cm_to, n_pull = counter_move(direction, ts, h, l, j_start, j_end)
             events.append(dict(
                 start_utc=start_t, end_utc=E.utc(ts[j_end]), direction=direction,
                 tier=("30+" if peak >= 30 else "20-30" if peak >= 20 else "15-20"),
@@ -176,6 +208,11 @@ def find_events(d, t0, t1):
                 end_price=round(float(h[j_end] if direction == 'UP' else l[j_end]), 5),
                 net_1h_pips=round(float(net1h), 1),
                 reversed_in_hour=("YES" if net1h < thr else "no"),
+                max_counter_pips=round(cm, 1),
+                counter_from_utc=E.utc(ts[cm_from]).strftime("%Y-%m-%d %H:%M"),
+                counter_to_utc=E.utc(ts[cm_to]).strftime("%Y-%m-%d %H:%M"),
+                counter_pct_of_move=round(100 * cm / pips, 0) if pips else 0,
+                pullbacks_5pips_plus=n_pull,
                 time_slot=window_tags(start_t),
             ))
     events.sort(key=lambda e: e["start_utc"])
