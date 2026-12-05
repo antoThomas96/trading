@@ -3,7 +3,7 @@
 UAE is UTC+4 all year (no daylight saving), so 06:00-22:00 UAE = 02:00-18:00 UTC.
 For each weekday (Mon-Fri) date: lowest low and highest high of the 1-minute bars inside the
 window, plus open (first bar) and close (last bar). Days with < 600 of the 960 minutes present are
-skipped (holidays, half days); Feb-Jul 2023 is excluded by engine.EXCLUDE (data holes).
+skipped when < 60% of the window minutes are present (holidays, half days); Feb-Jul 2023 is excluded by engine.EXCLUDE (data holes).
 
 Usage: python3 window_range.py <CSV_DIR> <OUT_CSV> <OUT_PNG> [START_HH] [END_HH] [UTC_OFFSET] [LABEL]
 """
@@ -31,7 +31,7 @@ starts = idx[np.r_[0, np.where(np.diff(lday[idx]) != 0)[0] + 1]]
 for s in starts:
     sel = idx[lday[idx] == lday[s]]
     day = dt.date(1970, 1, 1) + dt.timedelta(days=int(lday[s]))
-    if day.weekday() > 4 or len(sel) < 600:
+    if day.weekday() > 4 or len(sel) < 0.6 * (END - START) * 60:
         continue
     hi_i = sel[np.argmax(d["h"][sel])]; lo_i = sel[np.argmin(d["l"][sel])]
     rows.append(dict(date=day.isoformat(), weekday=day.strftime("%a"),
@@ -53,9 +53,10 @@ with open(out_csv, "w", newline="") as fh:
 rng = np.array([r["range_pips"] for r in rows]); n = len(rows)
 edges = np.arange(np.floor(rng.min() / BIN) * BIN, np.ceil(rng.max() / BIN) * BIN + BIN, BIN)
 cnt, _ = np.histogram(rng, edges); mode_i = int(np.argmax(cnt))
+modes = [i for i in range(len(cnt)) if cnt[i] == cnt[mode_i]]   # ties are all highlighted
 print(f"window {START:02d}:00-{END:02d}:00 {LABEL} (UTC{OFF:+d}); days {n} ({rows[0]['date']} .. {rows[-1]['date']})")
 print(f"range: min {rng.min():.1f}, 25th {np.percentile(rng,25):.1f}, median {np.median(rng):.1f}, mean {rng.mean():.1f}, 75th {np.percentile(rng,75):.1f}, 90th {np.percentile(rng,90):.1f}, max {rng.max():.1f}")
-print(f"most common: {edges[mode_i]:.0f}-{edges[mode_i+1]:.0f} = {cnt[mode_i]} days ({100*cnt[mode_i]/n:.1f}%)")
+print("most common: " + " and ".join(f"{edges[i]:.0f}-{edges[i+1]:.0f}" for i in modes) + f" = {cnt[mode_i]} days each ({100*cnt[mode_i]/n:.1f}%)")
 cum = 0
 for e, k in zip(edges[:-1], cnt):
     cum += k; print(f"  {e:>4.0f}-{e+BIN:<4.0f} {k:>4} {100*k/n:5.1f}%  cum {100*cum/n:5.1f}%")
@@ -84,12 +85,17 @@ fig.patch.set_facecolor("#ffffff"); ax.set_facecolor("#ffffff")
 for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
 ax.spines["bottom"].set_color(BASE)
 ax.grid(axis="y", color=GRID, linewidth=0.8); ax.set_axisbelow(True); ax.tick_params(length=0)
-ax.bar(edges[:-1] + BIN / 2, cnt, width=BIN - 1.2, color=[BLUE if i == mode_i else BLUE_LIGHT for i in range(len(cnt))])
+ax.bar(edges[:-1] + BIN / 2, cnt, width=BIN - 1.2, color=[BLUE if i in modes else BLUE_LIGHT for i in range(len(cnt))])
 med = np.median(rng)
 ax.axvline(med, color=INK2, lw=1, ls=(0, (3, 3)))
 ax.text(med + 1.5, cnt[mode_i] * 1.02, f"median {med:.0f} pips", color=INK2, fontsize=9, ha="left", va="bottom")
-ax.annotate(f"Most days: {edges[mode_i]:.0f}-{edges[mode_i+1]:.0f} pips\n{cnt[mode_i]} days ({100*cnt[mode_i]/n:.0f}%)",
-            (edges[mode_i] + BIN / 2 + 4, cnt[mode_i]), xytext=(edges[mode_i] + 8 * BIN, cnt[mode_i] * 0.85),
+if len(modes) == 1:
+    note = f"Most days: {edges[mode_i]:.0f}-{edges[mode_i+1]:.0f} pips\n{cnt[mode_i]} days ({100*cnt[mode_i]/n:.0f}%)"
+else:
+    note = ("Most days (tie): " + " and ".join(f"{edges[i]:.0f}-{edges[i+1]:.0f}" for i in modes) +
+            f" pips\n{cnt[mode_i]} days each; together {len(modes)*cnt[mode_i]} days ({100*len(modes)*cnt[mode_i]/n:.0f}%)")
+ax.annotate(note,
+            (edges[modes[-1]] + BIN / 2 + 4, cnt[mode_i]), xytext=(edges[modes[-1]] + 8 * BIN, cnt[mode_i] * 0.85),
             color=INK, fontsize=10, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
 ax.set_ylim(0, cnt[mode_i] * 1.12)
 ax.set_title(f"EUR/USD: low-to-high range from {START:02d}:00 to {END:02d}:00 {LABEL} time, {n} weekdays", loc="left", fontsize=12, color=INK, pad=12)
