@@ -1,0 +1,25 @@
+date_utc,release,direction_filled,entry_pips_from_ref,exit_reason_pess,exit_reason_opt,result_pips_pess,result_pips_opt,ambiguous_bars
+2025-12-10 19:00,FOMC,BUY,+10,time,time,27.8,27.8,0
+2026-01-28 19:00,FOMC,BUY,+10,stop,stop,-20.8,-20.8,0
+2026-02-05 13:15,ECB,BUY,+10,time,time,2.9,2.9,0
+2026-02-11 13:30,US payrolls (delayed Jan),SELL,-10,time,time,32.7,32.7,0
+2026-03-06 13:30,US payrolls,BUY,+10,stop,stop,-20.8,-20.8,0
+2026-03-18 18:00,FOMC,SELL,-10,time,time,35.9,35.9,0
+2026-03-19 13:15,ECB,BUY,+10,stop,stop,-20.8,-20.8,0
+2026-04-29 18:00,FOMC,SELL,-10,time,time,-0.2,-0.2,0
+2026-04-30 12:15,ECB,SELL,-10,time,time,-4.4,-4.4,0
+2026-06-11 12:15,ECB (hiked),SELL,-10,stop,stop,-20.8,-20.8,0
+2026-06-17 18:00,FOMC (Warsh first),SELL,-10,target,target,59.2,59.2,0
+2026-07-02 12:30,US payrolls,BUY,+10,target,target,59.2,59.2,0
+2026-07-14 12:30,US CPI,BUY,+10,time,time,19.6,19.6,0
+2026-07-23 12:15,ECB,SELL,-10,time,time,11.9,11.9,0
+2026-07-29 18:00,FOMC,BUY,+10,target,target,59.2,59.2,0
+2026-08-28 14:00,Jackson Hole,BUY,+10,stop,stop,-20.8,-20.8,0
+2026-09-04 12:30,US payrolls,SELL,-10,time,time,-0.3,-0.3,0
+2026-09-10 12:15,ECB (hiked),BUY,+10,stop,stop,-20.8,-20.8,0
+2026-09-16 18:00,FOMC (hiked),SELL,-10,target,target,59.2,59.2,0
+2026-10-02 12:30,US payrolls,BUY,+10,time,time,37.6,37.6,0
+2026-10-14 12:30,US CPI,SELL,-10,target,target,59.2,59.2,0
+2026-10-28 18:00,FOMC,SELL,-10,stop,stop,-20.8,-20.8,0
+2026-10-29 13:15,ECB,SELL,-10,stop,stop,-20.8,-20.8,0
+2026-11-05 12:00,Bank of England,-,,no fill,no fill,0.0,0.0,0

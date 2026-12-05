@@ -1,0 +1,81 @@
+EUR/USD EVENT BREAKOUT TEST - summary
+Generated 2026-12-05 11:55 UTC from HistData.com 1-minute EUR/USD bid bars.
+Timestamp rule used: measured (UTC = file + 4h from the last Sunday of March to the last Sunday of October, else + 5h).
+
+A) VALIDATION (Step 1)
+timestamp rule: measured
+  2026-06-17 18:00 UTC FOMC: most volatile minute 18:00 UTC (47.0 pips), +0 min from expected -> OK
+  2026-09-16 18:00 UTC FOMC: most volatile minute 18:00 UTC (20.5 pips), +0 min from expected -> OK
+  2026-01-28 19:00 UTC FOMC (US winter time): most volatile minute 19:01 UTC (33.6 pips), +1 min from expected -> OK
+The brief's rule (UTC = file + 5h always) put the two summer FOMC decisions exactly +60 min off, so the test was
+NOT run on it. The measured rule above passes all three checks and is the one used throughout.
+
+SAMPLE
+Events: 24 with data. The brief's header says 22 events; it lists 24, all used.
+Parameter sets tested: 528 (T <= S skipped), each run pessimistic and optimistic.
+Ranking: by PESSIMISTIC average pips per event (unfilled events count as 0; all 24 events in the denominator).
+
+B) PER-EVENT RESULTS, best set N=10 S=20 T=60 M=120 cost=0.8
+date | release | direction filled | entry pips from ref | exit reason (pess / opt) | result pips (pessimistic) | result pips (optimistic)
+2025-12-10 19:00 | FOMC | BUY | 10 | time / time | +27.8 | +27.8
+2026-01-28 19:00 | FOMC | BUY | 10 | stop / stop | -20.8 | -20.8
+2026-02-05 13:15 | ECB | BUY | 10 | time / time | +2.9 | +2.9
+2026-02-11 13:30 | US payrolls (delayed Jan) | SELL | 10 | time / time | +32.7 | +32.7
+2026-03-06 13:30 | US payrolls | BUY | 10 | stop / stop | -20.8 | -20.8
+2026-03-18 18:00 | FOMC | SELL | 10 | time / time | +35.9 | +35.9
+2026-03-19 13:15 | ECB | BUY | 10 | stop / stop | -20.8 | -20.8
+2026-04-29 18:00 | FOMC | SELL | 10 | time / time | -0.2 | -0.2
+2026-04-30 12:15 | ECB | SELL | 10 | time / time | -4.4 | -4.4
+2026-06-11 12:15 | ECB (hiked) | SELL | 10 | stop / stop | -20.8 | -20.8
+2026-06-17 18:00 | FOMC (Warsh first) | SELL | 10 | target / target | +59.2 | +59.2
+2026-07-02 12:30 | US payrolls | BUY | 10 | target / target | +59.2 | +59.2
+2026-07-14 12:30 | US CPI | BUY | 10 | time / time | +19.6 | +19.6
+2026-07-23 12:15 | ECB | SELL | 10 | time / time | +11.9 | +11.9
+2026-07-29 18:00 | FOMC | BUY | 10 | target / target | +59.2 | +59.2
+2026-08-28 14:00 | Jackson Hole | BUY | 10 | stop / stop | -20.8 | -20.8
+2026-09-04 12:30 | US payrolls | SELL | 10 | time / time | -0.3 | -0.3
+2026-09-10 12:15 | ECB (hiked) | BUY | 10 | stop / stop | -20.8 | -20.8
+2026-09-16 18:00 | FOMC (hiked) | SELL | 10 | target / target | +59.2 | +59.2
+2026-10-02 12:30 | US payrolls | BUY | 10 | time / time | +37.6 | +37.6
+2026-10-14 12:30 | US CPI | SELL | 10 | target / target | +59.2 | +59.2
+2026-10-28 18:00 | FOMC | SELL | 10 | stop / stop | -20.8 | -20.8
+2026-10-29 13:15 | ECB | SELL | 10 | stop / stop | -20.8 | -20.8
+2026-11-05 12:00 | Bank of England | - |  | no fill / no fill | +0.0 | +0.0
+
+C) TOP 10 PARAMETER SETS
+N | S | T | M | cost | trades | win% | avg pips/event | total pips | profit factor | max drawdown | t-stat | ambiguous bars   [pessimistic; optimistic avg in brackets]
+10 | 20 | 60 | 120 | 0.8 | 23 | 52% | +12.21 (+12.21) | +293.1 | 2.71 | 46.2 | +1.92 | 0
+10 | 20 | 60 | 120 | 1.5 | 23 | 52% | +11.54 (+11.54) | +277.0 | 2.55 | 49.0 | +1.81 | 0
+10 | 20 | 60 | 60 | 0.8 | 23 | 65% | +9.80 (+9.80) | +235.3 | 2.41 | 41.6 | +1.70 | 0
+10 | 20 | 60 | 60 | 1.5 | 23 | 57% | +9.13 (+9.13) | +219.2 | 2.27 | 43.4 | +1.59 | 0
+3 | 6 | 60 | 120 | 0.8 | 24 | 38% | +9.06 (+15.95) | +217.5 | 3.13 | 31.4 | +1.72 | 18
+3 | 8 | 60 | 120 | 0.8 | 24 | 42% | +8.77 (+15.91) | +210.5 | 2.82 | 28.5 | +1.64 | 17
+3 | 6 | 60 | 30 | 0.8 | 24 | 42% | +8.64 (+13.65) | +207.3 | 3.18 | 27.2 | +1.81 | 18
+3 | 6 | 60 | 60 | 0.8 | 24 | 38% | +8.47 (+15.32) | +203.2 | 2.99 | 27.2 | +1.71 | 18
+3 | 8 | 60 | 30 | 0.8 | 24 | 46% | +8.40 (+13.74) | +201.6 | 2.86 | 26.4 | +1.73 | 17
+10 | 20 | 40 | 120 | 0.8 | 23 | 52% | +8.38 (+8.38) | +201.2 | 2.17 | 46.2 | +1.60 | 1
+
+D) BEST SET DETAIL (N=10 S=20 T=60 M=120 cost=0.8)
+  trades (events filled): 23 of 24
+  both levels touched in the same minute (ambiguous entry): 0
+  "filled both directions": impossible as specified (the second order is cancelled); events where price ALSO reached the
+     cancelled order's level later within M minutes (whipsaw): 8
+  exits, pessimistic: target 5 / stop 8 / time 10
+  exits, optimistic:  target 5 / stop 8 / time 10
+  ambiguous bars: 0
+  results after cost, with slippage subtracted from every entry:
+  slippage 0 pips, pess: avg per trade +12.74 | avg per event +12.21 | total +293.1
+  slippage 0 pips, opt : avg per trade +12.74 | avg per event +12.21 | total +293.1
+  slippage 2 pips, pess: avg per trade +10.74 | avg per event +10.30 | total +247.1
+  slippage 2 pips, opt : avg per trade +10.74 | avg per event +10.30 | total +247.1
+  slippage 5 pips, pess: avg per trade +7.74 | avg per event +7.42 | total +178.1
+  slippage 5 pips, opt : avg per trade +7.74 | avg per event +7.42 | total +178.1
+  slippage 8 pips, pess: avg per trade +4.74 | avg per event +4.55 | total +109.1
+  slippage 8 pips, opt : avg per trade +4.74 | avg per event +4.55 | total +109.1
+
+ROBUSTNESS (best set, pessimistic)
+  first half of events +129.9 pips, second half +163.2 pips
+  neighbouring grid cells (one parameter moved one step), avg pips/event: N=8: +7.93, S=15: +4.34, T=40: +8.38, M=60: +9.80
+  grid cells positive on pessimistic: 357 of 528 (cost 1.5 only: 174 of 264)
+  pass mark: [ ] at least 30 trades; [x] positive on pessimistic; [ ] |t| >= 2 (pessimistic); [x] both halves of the event list positive (pessimistic); [x] plateau: every neighbouring grid cell positive (pessimistic)
+  verdict: INCONCLUSIVE

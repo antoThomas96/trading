@@ -65,7 +65,9 @@ def manage(d, side, entry, fill_i, last_i, S, T):
             hit_s = lo <= stop if side > 0 else hi >= stop
             hit_t = hi >= tgt if side > 0 else lo <= tgt
             if i == fill_i:
-                # order of the fill vs the rest of this bar is unknown
+                # A stop/target touch in the fill bar may have happened BEFORE the fill (then it does
+                # not count) or after it. Pessimistic: a stop touch counts, a target touch does not.
+                # Optimistic: a target touch counts, a stop touch does not.
                 if hit_s or hit_t:
                     if mode == "pess":
                         amb += 1
@@ -73,10 +75,7 @@ def manage(d, side, entry, fill_i, last_i, S, T):
                         out = (-S, "stop (fill bar, ambiguous)")
                     elif mode == "opt" and hit_t:
                         out = (T, "target (fill bar, ambiguous)")
-                    elif hit_s:
-                        out = (-S, "stop (fill bar)")
-                    else:
-                        out = (T, "target (fill bar)")
+                    # otherwise: ignore the touch and keep walking forward
             elif hit_s and hit_t:
                 if mode == "pess":
                     amb += 1
