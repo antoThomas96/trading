@@ -112,7 +112,9 @@ for r in clean:
     fd = file_dt(r[0]); off = offset(best_rule, fd.date())
     corr.append([fd + dt.timedelta(hours=off), float(r[1]), float(r[2]), float(r[3]), float(r[4]), fd, off, r[0] in conflict])
 end = corr[-1][0]
-start = end.replace(year=end.year - 3)
+MONTHS = int(os.environ.get("WINDOW_MONTHS", "30"))   # 30 months = 2.5 years (keeps each workbook under 30 MB)
+_y, _m = divmod(end.year * 12 + end.month - 1 - MONTHS, 12)
+start = end.replace(year=_y, month=_m + 1)
 corr = [c for c in corr if c[0] > start]
 start_file = corr[0][5]
 raw_win = [p for p in raw if file_dt(p[0]) >= start_file]
@@ -130,7 +132,7 @@ month_lines = [f"   {m}: {have[m]:,} candles, {100 * miss[m] / (have[m] + miss[m
 sat = sum(1 for c in corr if c[0].weekday() == 5)
 
 readme = [f"{PAIR.upper()} 1-MINUTE CANDLES, HistData.com free ASCII M1 files, BID prices only",
-          f"Window: last 3 years of available data: {corr[0][0]:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M} UTC",
+          f"Window: last {MONTHS} months ({MONTHS/12:g} years) of available data: {corr[0][0]:%Y-%m-%d %H:%M} to {end:%Y-%m-%d %H:%M} UTC",
           f"Raw rows in window: {len(raw_win):,} | corrected rows: {len(corr):,}", "",
           "TIMESTAMP CHECK (done for this pair, not assumed from EUR/USD)"] + report + ["",
           "CORRECTIONS APPLIED IN THE CORRECTED FILE",
@@ -141,6 +143,7 @@ readme = [f"{PAIR.upper()} 1-MINUTE CANDLES, HistData.com free ASCII M1 files, B
           f"3b. Minutes that appeared more than once with DIFFERENT prices keep the first copy and are flagged "
           f"DUPLICATE_CONFLICT in data_quality (the true candle is unknown): {sum(c[7] for c in corr):,} rows in the window"
           + (", by month: " + ", ".join(f"{m} {n}" for m, n in sorted(collections.Counter(c[0].strftime('%Y-%m') for c in corr if c[7]).items())) if any(c[7] for c in corr) else "") + ".",
+          "   data_quality is BLANK for normal rows and filled only for flagged rows.",
           f"4. Months with >10% of minutes missing are flagged SPARSE in the data_quality column: {', '.join(sorted(sparse)) or 'none'}.",
           "5. Not changed: prices, missing minutes (not filled), holidays.",
           f"Checks: Saturday candles in UTC {sat}; candles in a closed market under the adopted rule {verdicts[best_rule][1]:,}.",
@@ -176,7 +179,8 @@ from openpyxl.cell import WriteOnlyCell
 wb_raw = Workbook(write_only=True)
 ws = wb_raw.create_sheet("README")
 for ln in ([f"{PAIR.upper()} RAW 1-minute candles exactly as in the HistData files (NOT corrected).",
-            "Columns as in the files: file_datetime (YYYYMMDD HHMMSS, HistData clock), open, high, low, close, volume.",
+            "Columns as in the files: file_datetime (HistData clock; stored as an Excel date-time and displayed as YYYYMMDD HHMMSS,",
+            "exactly as in the file), open, high, low, close, volume.",
             "Duplicates and the original row order are kept. Do NOT read file_datetime as UTC: see the corrected workbook README.",
             f"Rows: {len(raw_win):,}, one sheet per calendar year of the file clock (Excel's limit is 1,048,576 rows per sheet)."]):
     ws.append([ln])
@@ -184,7 +188,9 @@ for y in sorted(by_year_raw):
     ws = wb_raw.create_sheet(f"{y} raw")
     ws.append(["file_datetime", "open", "high", "low", "close", "volume"])
     for p in by_year_raw[y]:
-        row = [p[0]]
+        t0 = WriteOnlyCell(ws, value=file_dt(p[0]).replace(second=int(p[0][13:15])))
+        t0.number_format = "yyyymmdd hhmmss"          # displays exactly like the HistData text
+        row = [t0]
         for v in p[1:5]:
             c = WriteOnlyCell(ws, value=float(v)); c.number_format = DEC; row.append(c)
         row.append(int(float(p[5])))
@@ -198,19 +204,26 @@ for ln in readme:
     ws.append([ln])
 for y in sorted(by_year_corr):
     ws = wb_c.create_sheet(f"{y} UTC")
-    ws.append(["datetime_utc", "open", "high", "low", "close", "file_datetime", "utc_offset_hours", "data_quality"])
+    ws.append(["datetime_utc", "open", "high", "low", "close", "utc_offset_hours", "data_quality"])
     for c in by_year_corr[y]:
         d0 = WriteOnlyCell(ws, value=c[0]); d0.number_format = "yyyy-mm-dd hh:mm"
         row = [d0]
         for v in c[1:5]:
             x = WriteOnlyCell(ws, value=v); x.number_format = DEC; row.append(x)
-        q = "DUPLICATE_CONFLICT" if c[7] else ("SPARSE" if c[0].strftime("%Y-%m") in sparse else "ok")
-        row += [c[5].strftime("%Y-%m-%d %H:%M"), c[6], q]
+        q = "DUPLICATE_CONFLICT" if c[7] else ("SPARSE" if c[0].strftime("%Y-%m") in sparse else None)   # blank = ok
+        row += [c[6], q]
         ws.append(row)
 corr_path = os.path.join(OUT_DIR, f"{PAIR.upper()}_M1_CORRECTED_UTC_{corr[0][0]:%Y%m}_to_{end:%Y%m}.xlsx")
 wb_c.save(corr_path)
 
 print("\n".join(readme[:12 + len(report)]))
 print(f"flagged sparse months: {sorted(sparse) or 'none'}")
+import zipfile, shutil
+for pth in (raw_path, corr_path):                     # re-pack the .xlsx with maximum compression
+    tmp = pth + ".tmp"
+    with zipfile.ZipFile(pth) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zout:
+        for item in zin.infolist():
+            zout.writestr(item.filename, zin.read(item.filename))
+    shutil.move(tmp, pth)
 for pth in (raw_path, corr_path):
     print(os.path.abspath(pth), f"{os.path.getsize(pth) / 1e6:.1f} MB")
